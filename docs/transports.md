@@ -44,6 +44,7 @@ there are additional transports written by
   * [Google Stackdriver Logging](#google-stackdriver-transport)
   * [Graylog2](#graylog2-transport)
   * [Humio](#humio-transport)
+  * [LogBrew](#logbrew-transport)
   * [LogDNA](#logdna-transport)
   * [Logsene](#logsene-transport) (including Log-Alerts and Anomaly Detection)
   * [Logz.io](#logzio-transport)
@@ -555,6 +556,28 @@ const logger = winston.createLogger({
   ],
 });
 ```
+
+### LogBrew Transport
+
+[@logbrew/sdk](https://www.npmjs.com/package/@logbrew/sdk) has a transport that sends logs and errors to [LogBrew](https://logbrew.co):
+
+``` js
+const winston = require('winston');
+const { createLogBrewWinstonTransport } = require('@logbrew/sdk');
+const { createLogBrewNodeClient } = require('@logbrew/node');
+
+// The client reads its key from the LOGBREW_SERVER_API_KEY environment variable
+const client = createLogBrewNodeClient({ sdkName: 'my-app', sdkVersion: '1.0.0' });
+
+const logger = winston.createLogger({
+  format: winston.format.combine(winston.format.errors({ stack: true }), winston.format.json()),
+  transports: [createLogBrewWinstonTransport({ client })]
+});
+
+logger.error(new Error('payment failed'));
+```
+
+Call `await client.shutdown()` before the process exits so queued logs are sent. Options are in the [README](https://github.com/LogBrewCo/sdk/tree/main/js/logbrew-js#winston-transport).
 
 ### LogDNA Transport
 
