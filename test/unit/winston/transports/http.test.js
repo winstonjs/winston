@@ -179,4 +179,43 @@ describe('Http({ host, port, path })', function () {
       httpTransport.log(circularLog, assumeError);
     });
   });
+
+  describe('stream', function () {
+
+    beforeEach(function (done) {
+      server = http.createServer(async function (req, res) {
+        let body = '';
+        for await (const chunk of req) {
+          body += chunk;
+        }
+        assume(JSON.parse(body).method).equals('stream');
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.write('{"level":"info","message":"one"}\n{"level":"info","mess');
+        res.end('age":"two"}');
+      });
+      server.listen(port, '0.0.0.0', done);
+    });
+
+    it('should emit logs from the response', function (done) {
+      const httpTransport = new Http({
+        host: host,
+        port: server.address().port,
+        path: 'log'
+      });
+      const options = { path: 'log' };
+      const logs = [];
+
+      httpTransport.stream(options)
+        .on('error', done)
+        .on('log', function (log) {
+          logs.push(log);
+          if (logs.length === 2) {
+            assume(logs[0].message).equals('one');
+            assume(logs[1].message).equals('two');
+            assume(options).deep.equals({ path: 'log' });
+            return done();
+          }
+        });
+    });
+  });
 });
