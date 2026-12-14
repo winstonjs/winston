@@ -356,6 +356,75 @@ describe('File Transport', function () {
     }, 10000);
   });
 
+  describe('Continuing after a restart', function () {
+    const createFile = (filename, char, bytes = 1024) =>
+      fs.writeFileSync(getFilePath(filename), char.repeat(bytes));
+
+    const openTransport = async (options) => {
+      const transport = new winston.transports.File({
+        ...defaultTransportOptions,
+        maxsize: 1024,
+        maxFiles: 3,
+        ...options
+      });
+      await new Promise(resolve => transport.once('open', resolve));
+      return transport;
+    };
+
+    it('should continue with the newest file when older files were removed', async function () {
+      createFile('testarchive4.log', 'A');
+      createFile('testarchive5.log', 'B');
+      createFile('testarchive6.log', 'C', 10);
+
+      const transport = await openTransport();
+      assert.strictEqual(transport.filename, 'testarchive6.log');
+      assertFileDoesNotExist('testarchive.log');
+
+      await logToTransport(transport, { char: 'D' });
+      await waitForFile('testarchive7.log');
+      assertFileDoesNotExist('testarchive4.log');
+      assertFileExists('testarchive5.log');
+      assertFileExists('testarchive6.log');
+    });
+
+    it('should open the next file when the newest file is full', async function () {
+      createFile('testarchive4.log', 'A');
+      createFile('testarchive5.log', 'B');
+      createFile('testarchive6.log', 'C');
+
+      const transport = await openTransport();
+      assert.strictEqual(transport.filename, 'testarchive7.log');
+      assertFileDoesNotExist('testarchive4.log');
+    });
+
+    it('should take compressed files into account', async function () {
+      createFile('testarchive9.log.gz', 'A');
+      createFile('testarchive10.log.gz', 'B');
+      createFile('testarchive11.log', 'C', 10);
+
+      const transport = await openTransport({ zippedArchive: true });
+      assert.strictEqual(transport.filename, 'testarchive11.log');
+    });
+
+    it('should start with the file without a number when it still exists', async function () {
+      createFile('testarchive.log', 'A', 10);
+      createFile('testarchive1.log', 'B');
+      createFile('testarchive2.log', 'C');
+
+      const transport = await openTransport();
+      assert.strictEqual(transport.filename, 'testarchive.log');
+    });
+
+    it('should ignore unrelated files with a number', async function () {
+      createFile('testarchive2024.log', 'A');
+      createFile('testarchive-errors1.log', 'B');
+      createFile('testarchive-errors2.log', 'C');
+
+      const transport = await openTransport();
+      assert.strictEqual(transport.filename, 'testarchive.log');
+    });
+  });
+
   describe('Tailable option', function () {
     // eslint-disable-next-line max-statements
     it('should write to original file and older files will be in ascending order', async function () {
