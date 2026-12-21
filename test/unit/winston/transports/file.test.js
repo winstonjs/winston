@@ -536,6 +536,70 @@ describe('File Transport', function () {
     });
   });
 
+  describe('Reconfiguration and reuse (issue #1573)', function () {
+    it('should continue logging when logger.configure() reuses a File transport', async function () {
+      const expectedFilename = 'test-reconfigure-reuse.log';
+      const fileTransport = new winston.transports.File({
+        filename: expectedFilename,
+        dirname: testLogFixturesPath
+      });
+
+      const logger = winston.createLogger({
+        level: 'info',
+        transports: [fileTransport]
+      });
+
+      logger.info('before configure');
+      logger.configure({
+        level: 'debug',
+        transports: [fileTransport]
+      });
+      logger.debug('after configure');
+
+      await new Promise((resolve) => {
+        logger.on('finish', resolve);
+        logger.end();
+      });
+
+      await waitForFile(expectedFilename);
+      const contents = fs.readFileSync(getFilePath(expectedFilename), 'utf8');
+      assert.ok(contents.includes('before configure'));
+      assert.ok(contents.includes('after configure'));
+    });
+
+    it.each([false, true])(
+      'should reopen stream when a File transport (lazy=%s) is removed and re-added',
+      async function (lazy) {
+        const expectedFilename = `test-readd-lazy-${lazy}.log`;
+        const fileTransport = new winston.transports.File({
+          filename: expectedFilename,
+          dirname: testLogFixturesPath,
+          lazy
+        });
+
+        const logger = winston.createLogger({
+          level: 'info',
+          transports: [fileTransport]
+        });
+
+        logger.info('before remove');
+        logger.remove(fileTransport);
+        logger.add(fileTransport);
+        logger.info('after re-add');
+
+        await new Promise((resolve) => {
+          logger.on('finish', resolve);
+          logger.end();
+        });
+
+        await waitForFile(expectedFilename);
+        const contents = fs.readFileSync(getFilePath(expectedFilename), 'utf8');
+        assert.ok(contents.includes('before remove'));
+        assert.ok(contents.includes('after re-add'));
+      }
+    );
+  });
+
 
   // TODO: Reintroduce these tests
   //
