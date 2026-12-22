@@ -61,6 +61,7 @@
 	"types": "./index.d.ts",
 	"scripts": {
 		"lint": "eslint lib/*.js lib/winston/*.js lib/winston/**/*.js",
+		"benchmark": "node test/benchmark.js",
 		"test": "jest",
 		"test:unit": "jest -c test/jest.config.unit.js",
 		"test:integration": "jest -c test/jest.config.integration.js",

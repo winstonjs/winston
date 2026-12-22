@@ -66,6 +66,15 @@ Before opening issues for new features consider if this feature could be impleme
 This can be accomplished with using [custom formats](https://github.com/winstonjs/winston#creating-custom-formats) in `winston@3.0.0`. Please consider upgrading.
 ```
 
+## Comparing logging throughput
+
+Run `npm run benchmark` to measure JSON and simple formatting through a Stream
+transport and the cost of filtered debug calls. The optional iteration count is
+supplied with `npm run benchmark -- 50000`. Each case uses a memory-only writable
+sink, verifies that the expected log writes completed, and reports the median
+throughput of three samples after a warm-up. Compare results on the same Node.js
+version and machine. The benchmark does not set a performance threshold.
+
 # Roadmap
 
 Below is the list of items that make up the roadmap through `3.4.0`. We are actively triaging the open issues, so it is likely a few more critical path items will be added to this list before the next release goes out.
