@@ -1335,4 +1335,40 @@ describe('Lazy Logging', function () {
       return 'Custom level message';
     });
   });
+
+  it('should keep metadata when the message is a function', function (done) {
+    const logger = helpers.createLogger(function (info) {
+      assume(info.message).equals('Lazy message');
+      assume(info.level).equals('info');
+      assume(info.userId).equals(1);
+      done();
+    });
+
+    logger.info(() => 'Lazy message', { userId: 1 });
+  });
+
+  it('should keep splat arguments when the message is a function', function (done) {
+    const logger = helpers.createLogger(function (info) {
+      assume(info.message).equals('100% such wow');
+      done();
+    }, winston.format.splat());
+
+    logger.info(() => '%d%% such %s', 100, 'wow');
+  });
+
+  it('should NOT invoke function when logger is silent', function () {
+    let invoked = false;
+    const logger = winston.createLogger({
+      level: 'info',
+      silent: true,
+      transports: [new winston.transports.Console()]
+    });
+
+    logger.info(() => {
+      invoked = true;
+      return 'This should not be logged';
+    });
+
+    assume(invoked).to.be.false();
+  });
 });
