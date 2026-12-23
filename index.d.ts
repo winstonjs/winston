@@ -77,6 +77,7 @@ declare namespace winston {
 
   interface LeveledLogMethod {
     (message: string, ...meta: any[]): Logger;
+    (message: () => any, ...meta: any[]): Logger;
     (message: any): Logger;
     (infoObject: object): Logger;
   }

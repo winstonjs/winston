@@ -12,6 +12,8 @@ let err: Error = new Error('ttdt');
 logger.error('The error was: ', err);
 logger.log('info', 'hey dude', { foo: 'bar' });
 logger.log({ level: 'info', message: 'hey dude', meta: { foo: 'bar' } });
+logger.info(() => 'hey dude');
+logger.info(() => 'hey dude', { foo: 'bar' });
 
 // Default logger
 winston.http('New incoming connection');
