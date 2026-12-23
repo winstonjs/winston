@@ -1169,22 +1169,15 @@ describe('Lazy Logging', function () {
   });
 
   it('should support lazy logging with info level', function (done) {
-    let errorCalled = false;
     let debugCalled = false;
-    const logger = winston.createLogger({
-      level: 'info',
-      transports: [
-        new TransportStream({
-          log: function (info) {
-            if (info.level === 'error') {
-              errorCalled = true;
-              assume(info.message).equals('Error message');
-            }
-            done();
-          }
-        })
-      ]
+    const logger = helpers.createLogger(function (info) {
+      assume(info.level).equals('error');
+      assume(info.message).equals('Error message');
+      assume(debugCalled).to.be.false();
+      done();
     });
+
+    logger.level = 'info';
 
     // debug should NOT be called
     logger.debug(() => {
@@ -1194,9 +1187,6 @@ describe('Lazy Logging', function () {
 
     // error SHOULD be called
     logger.error(() => 'Error message');
-
-    assume(debugCalled).to.be.false();
-    assume(errorCalled).to.be.true();
   });
 
   it('should handle function returning undefined as empty string', function (done) {
