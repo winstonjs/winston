@@ -1189,13 +1189,13 @@ describe('Lazy Logging', function () {
     logger.error(() => 'Error message');
   });
 
-  it('should handle function returning undefined as empty string', function (done) {
+  it('should pass through undefined returned by the function', function (done) {
     const logger = helpers.createLogger(function (info) {
-      assume(info.message).equals('');
+      assume(info).has.property('message');
+      assume(info.message).equals(undefined);
       done();
     });
 
-    logger.level = 'info';
     logger.info(() => undefined);
   });
 
