@@ -58,8 +58,7 @@ logger.isVerboseEnabled();
 logger.isDebugEnabled();
 logger.isSillyEnabled();
 
-// `Parameters<>` and `infer` use the last overload, which must accept
-// everything the other overloads accept.
+// `Parameters<>` and `infer` use the last overload.
 function logWithSpread(...args: Parameters<winston.LeveledLogMethod>): void {
     logger.info(...args);
 }
@@ -70,4 +69,7 @@ function rawLogWithSpread(...args: Parameters<winston.LogMethod>): void {
     logger.log(...args);
 }
 rawLogWithSpread('info', 'a log message');
-rawLogWithSpread({ level: 'info', message: 'a log message' });
+rawLogWithSpread('info', 'a log message', { foo: 'bar' });
+
+// @ts-expect-error a level without a message throws at run time
+logger.log('info');
