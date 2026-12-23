@@ -72,13 +72,18 @@ declare namespace winston {
   interface LogMethod {
     (level: string, message: string, ...meta: any[]): Logger;
     (entry: LogEntry): Logger;
-    (level: string, message: any): Logger;
+    // TypeScript infers from the last overload, so keep the widest
+    // `level` form here.
+    (level: string, message: any, ...meta: any[]): Logger;
   }
 
   interface LeveledLogMethod {
     (message: string, ...meta: any[]): Logger;
     (message: any): Logger;
     (infoObject: object): Logger;
+    // TypeScript infers from the last overload, so it must accept
+    // everything the overloads above do.
+    (message: any, ...meta: any[]): Logger;
   }
 
   interface LoggerOptions {
