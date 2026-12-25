@@ -117,9 +117,27 @@ looking for daily log rotation see [DailyRotateFile](#dailyrotatefile-transport)
 
 ### Http Transport
 
+The `Http` transport sends each log entry as a JSON object in an HTTP POST request by default. For example, to send logs to a local collector listening on `http://127.0.0.1:8080/logs`:
+
 ``` js
-logger.add(new winston.transports.Http(options));
+const { createLogger, transports } = require('winston');
+
+const httpTransport = new transports.Http({
+  host: '127.0.0.1',
+  port: 8080,
+  path: '/logs'
+});
+
+httpTransport.on('warn', err => {
+  // Report delivery failures without sending another request to the same collector.
+  console.error('Could not deliver log:', err.message);
+});
+
+const logger = createLogger({ transports: [httpTransport] });
+logger.info('Order received', { orderId: 42 });
 ```
+
+The transport's write callback runs without waiting for the server's response. Listen on the transport for `logged` when the server returns HTTP 200, or `warn` when the request fails or the server returns a different status code.
 
 The `Http` transport is a generic way to log, query, and stream logs from an arbitrary Http endpoint, preferably [winstond][1]. It takes options that are passed to the node.js `http` or `https` request:
 
