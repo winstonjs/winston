@@ -8,8 +8,37 @@
 
 const assume = require('assume');
 const winston = require('../../../lib/winston');
+const { createMockTransport } = require('../../helpers/mocks/mock-transport');
 
 describe('Container', function () {
+  it('keeps the container format when a logger overrides its level', function (done) {
+    const transport = createMockTransport(function (info, encoding, callback) {
+      callback();
+      assume(info.message).equals('Hello world');
+      done();
+    });
+    const container = new winston.Container({
+      level: 'warn',
+      format: winston.format.splat(),
+      transports: [transport]
+    });
+
+    const logger = container.add('custom', { level: 'info' });
+    assume(logger.level).equals('info');
+    logger.info('Hello %s', 'world');
+  });
+
+  it('keeps logger overrides local to that logger', function () {
+    const format = winston.format.simple();
+    const container = new winston.Container({ level: 'warn', format });
+    const custom = winston.format.json();
+    const logger = container.get('custom', { format: custom });
+
+    assume(logger.format).equals(custom);
+    assume(logger.level).equals('warn');
+    assume(container.get('other').format).equals(format);
+  });
+
   describe('no transports', function () {
     var container = new winston.Container();
     var defaultTest;
