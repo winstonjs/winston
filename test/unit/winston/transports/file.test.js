@@ -6,6 +6,8 @@ const { rimraf } = require('rimraf');
 const fs = require('fs');
 const fsPromise = require('node:fs/promises');
 const path = require('path');
+const { PassThrough } = require('stream');
+const { promisify } = require('util');
 const winston = require('../../../../lib/winston');
 const testLogFixturesPath = path.join(__dirname, '..', '..', '..', 'fixtures', 'logs');
 const { MESSAGE } = require('triple-beam');
@@ -162,6 +164,68 @@ describe('File Transport', function () {
         contents.startsWith('preexisting\n'),
         'Expected the existing file to be reused rather than overwritten'
       );
+    });
+  });
+
+  describe('query', () => {
+    const lines = Array.from({ length: 14 }, (_, id) => JSON.stringify({
+      timestamp: id,
+      level: id % 2 === 0 ? 'info' : 'warn',
+      id
+    }));
+    const filename = getFilePath('test-query.log');
+    let transport;
+    let query;
+
+    beforeEach(() => {
+      transport = new winston.transports.File({ filename, lazy: true });
+      query = promisify(transport.query.bind(transport));
+    });
+
+    afterEach(() => transport.close());
+
+    it.each([
+      [{ rows: 4 }, [13, 12, 11, 10]],
+      [{ rows: 7 }, [13, 12, 11, 10, 9, 8, 7]],
+      [{ rows: 1 }, [13]],
+      [{ rows: 20, start: 11 }, [13, 12, 11]],
+      [{ rows: 0, limit: 3 }, [13, 12, 11]],
+      [{}, [13, 12, 11, 10, 9, 8, 7, 6, 5, 4]],
+      [{ order: 'asc', rows: 3, start: 2 }, [2, 3, 4]],
+      [{ order: 'desc', rows: 3, level: 'info', until: new Date(10) }, [10, 8, 6]]
+    ])('returns the matching rows in order for %j', async (options, expected) => {
+      // The final record has no trailing newline.
+      await fsPromise.writeFile(filename, lines.join('\n'));
+      try {
+        const results = await query({
+          from: new Date(0),
+          until: new Date(20),
+          fields: ['id'],
+          ...options
+        });
+        assert.deepStrictEqual(results, expected.map(id => ({ id })));
+      } finally {
+        await fsPromise.unlink(filename);
+      }
+    });
+
+    it.each([
+      [{ rows: 5 }, [5, 4, 3, 2, 1]],
+      [{ order: 'asc' }, [1, 2, 3]]
+    ])('honors changes to %j between chunks', async (change, expected) => {
+      const input = new PassThrough();
+      const read = jest.spyOn(fs, 'createReadStream').mockReturnValueOnce(input);
+      const options = { from: new Date(0), until: new Date(20), rows: 3 };
+      try {
+        const pending = query(options);
+        input.write(lines.slice(0, 4).join('\n') + '\n');
+        Object.assign(options, change);
+        input.end(lines.slice(4, 6).join('\n'));
+        const results = await pending;
+        assert.deepStrictEqual(results.map(log => log.id), expected);
+      } finally {
+        read.mockRestore();
+      }
     });
   });
 
